@@ -1,6 +1,7 @@
 import copy
 import csv
 import hashlib
+import hmac
 import io
 import json
 import os
@@ -12,7 +13,7 @@ from fastapi import FastAPI, UploadFile, File, Form, Request
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
-from . import engine as E, language as L, store as S
+from . import engine as E, language as L, store as S, whatsapp as W
 from .invoices import invoice
 
 app=FastAPI(title='Kiryana Copilot',description='Local hackathon shop operations app')
@@ -22,6 +23,7 @@ chat_lock=threading.Lock()
 @app.middleware('http')
 async def local_only(request,call_next):
     host=request.headers.get('host','').split(':')[0]
+    if request.url.path=='/webhooks/whatsapp':return await call_next(request)
     if host not in ['127.0.0.1','localhost','testserver']:
         return JSONResponse({'detail':'This demo is local-only.'},status_code=403)
     origin=request.headers.get('origin')
@@ -46,7 +48,7 @@ def state():
                   'credit':E.money(sum(E.number(c['credit_balance_pkr']) for c in s['customers'].values())),
                   'pending':sum(d['status']=='pending' for d in s['decisions']),
                   'orders':sum(o['revision']>0 and o['status']!='cancelled' for o in s['orders'].values())}
-    s['settings']={'configured':bool(cfg['key']),'model':cfg['model'],'whatsapp':'Demo inbox · not connected to WhatsApp'}
+    s['settings']={'configured':bool(cfg['key']),'model':cfg['model'],'whatsapp':'Sending PDFs via WhatsApp Cloud API' if W.configured() else 'Demo inbox · WhatsApp sending not configured','whatsapp_configured':W.configured()}
     return s
 
 @app.post('/api/settings')
@@ -55,8 +57,9 @@ def configure(body:dict):
     if not re.fullmatch(r'[A-Za-z0-9._-]+',model):raise ValueError('Invalid model name.')
     if '\n' in key or '\r' in key:raise ValueError('Invalid key.')
     target=S.ROOT/'.env'
+    keep=[l for l in (target.read_text().splitlines() if target.exists() else []) if '=' in l and l.split('=',1)[0].strip() not in ('GEMINI_API_KEY','GEMINI_MODEL')]
     fd=os.open(target,os.O_WRONLY|os.O_CREAT|os.O_TRUNC,0o600)
-    with os.fdopen(fd,'w') as f:f.write(f'GEMINI_API_KEY={key}\nGEMINI_MODEL={model}\n')
+    with os.fdopen(fd,'w') as f:f.write('\n'.join([f'GEMINI_API_KEY={key}',f'GEMINI_MODEL={model}']+keep)+'\n')
     os.chmod(target,0o600)
     return {'ok':True,'configured':bool(key)}
 
@@ -87,11 +90,13 @@ def handle_chat(phone,text,media,mime):
                 if 'matches a message' in reply:trace['risk_flags'].append('duplicate')
                 if order and order.get('question') and order['question']['kind'] in ['sanity','unit']:trace['risk_flags'].append(order['question']['kind'])
                 s['traces'].append(trace)
-            return {'reply':reply}
+            deliver_id=order['id'] if order else None
         except ValueError as exc:
             with S.transaction() as s:
                 s['traces'].append({'id':E.uid(),'time':S.now(),'phone':phone,'input_type':mime or 'text','error':str(exc),'tokens':None,'latency_ms':round((time.monotonic()-started)*1000)})
             raise
+    if deliver_id:W.auto_deliver(deliver_id)
+    return {'reply':reply}
 
 @app.post('/api/chat')
 async def chat(phone:str=Form(...),text:str=Form(''),media:UploadFile|None=File(None)):
@@ -114,6 +119,7 @@ def answer(oid:str,body:dict):
         result=E.answer(s,o,body['value'],bool(body.get('learn')))
         E.message(s,o['phone'],'assistant',result,order_id=oid)
         s['traces'].append({'id':E.uid(),'time':S.now(),'phone':o['phone'],'provider':'deterministic engine','tokens':0,'latency_ms':0,'input_type':'clarification answer','answer':str(body['value']),'question_after':copy.deepcopy(o['question']),'revision':o['revision'],'lines':copy.deepcopy(o.get('preview',[])),'total':o.get('preview_total'),'steps':['apply explicit customer answer','recheck remaining draft','return reply']})
+    W.auto_deliver(oid)
     return {'reply':result}
 
 @app.post('/api/orders/{oid}/status')
@@ -177,6 +183,28 @@ def pdf(oid:str,lang:str='en'):
     if not o:raise ValueError('Order not found.')
     data=invoice(o,s['customers'][o['phone']],s['catalog'],lang)
     return Response(data,media_type='application/pdf',headers={'Content-Disposition':f'attachment; filename="{oid}-v{o["revision"]}-{lang}.pdf"'})
+
+@app.post('/api/orders/{oid}/whatsapp')
+def send_whatsapp(oid:str,body:dict|None=None):
+    lang=(body or {}).get('lang')
+    return {'delivery':W.deliver(oid,lang=lang,force=True)}
+
+@app.get('/webhooks/whatsapp')
+def whatsapp_verify(request:Request):
+    q=request.query_params;token=W.config()['verify_token']
+    if token and q.get('hub.mode')=='subscribe' and hmac.compare_digest(q.get('hub.verify_token',''),token):
+        return Response(q.get('hub.challenge',''),media_type='text/plain')
+    return JSONResponse({'detail':'Verification failed.'},status_code=403)
+
+@app.post('/webhooks/whatsapp')
+async def whatsapp_status(request:Request):
+    raw=await request.body()
+    if len(raw)>1024*1024:return JSONResponse({'detail':'Too large.'},status_code=413)
+    if not W.verify_signature(W.config()['app_secret'],raw,request.headers.get('x-hub-signature-256','')):
+        return JSONResponse({'detail':'Bad signature.'},status_code=403)
+    try:payload=json.loads(raw)
+    except ValueError:return JSONResponse({'detail':'Bad JSON.'},status_code=400)
+    return {'updated':await run_in_threadpool(W.apply_status_webhook,payload)}
 
 @app.get('/api/orders/{oid}/confirmation')
 def order_confirmation(oid:str):

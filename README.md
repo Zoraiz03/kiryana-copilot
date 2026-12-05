@@ -46,9 +46,19 @@ Without a key, the interface explicitly shows **Limited text mode**. The fallbac
 - Stock, daily sales and customer credit CSV exports; full trace JSON export.
 - WhatsApp share links and copyable confirmation text.
 
-## WhatsApp boundary
+## WhatsApp delivery
 
-This is a **local WhatsApp-style demo inbox**, not an active WhatsApp Business integration. It does not automatically receive or send messages through Meta. “Share on WhatsApp” opens a prepared message for the operator to send. A production WhatsApp webhook/transport would feed the same order engine after verifying the sender and webhook signature.
+When an order is confirmed (or a confirmed order is revised), the final grocery list is generated as a PDF and sent to the customer through the **Meta WhatsApp Cloud API**.
+
+Setup: put `WHATSAPP_TOKEN` and `WHATSAPP_PHONE_NUMBER_ID` in `.env` (see `.env.example`). Without them the app still works and shows "WhatsApp not connected"; the manual "Share on WhatsApp" link remains.
+
+Handled cases (shown on the order panel, with a Retry button, and recorded in Traces):
+- **Invalid number** (not E.164, or a malformed Pakistani mobile): rejected locally, nothing is sent.
+- **Number not on WhatsApp** (Meta error 131026, reported synchronously or via webhook): marked `not_on_whatsapp`; the order stays confirmed and the PDF can still be downloaded.
+- Test-mode recipient not allow-listed, 24-hour window closed, rate limits, expired token, timeouts: each gets a specific message; retryable ones can be retried.
+- Each confirmed revision is sent at most once automatically; resends are manual.
+
+Optional webhook `/webhooks/whatsapp` (needs `WHATSAPP_APP_SECRET` and `WHATSAPP_VERIFY_TOKEN`, plus a public tunnel) receives asynchronous failures and delivered/read receipts. It verifies Meta's HMAC signature. Inbound customer messages are still entered through the demo inbox.
 
 ## Architecture
 
