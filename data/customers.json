@@ -1,0 +1,24 @@
+[
+  {
+    "phone": "+923005550192",
+    "name": "Tariq Mahmood",
+    "type": "household",
+    "credit_limit_pkr": "5000.00",
+    "credit_balance_pkr": "1200.00",
+    "last_order": {
+      "days_ago_at_import": 3,
+      "items": [
+        {
+          "sku": "RICE-01",
+          "quantity": "2",
+          "unit": "kg"
+        },
+        {
+          "sku": "MILK-01",
+          "quantity": "1",
+          "unit": "pack"
+        }
+      ]
+    }
+  }
+]

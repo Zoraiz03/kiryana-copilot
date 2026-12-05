@@ -1,0 +1,97 @@
+[
+  {
+    "sku": "RICE-01",
+    "name": "Super Kernel Basmati Rice",
+    "aliases": [
+      "chawal",
+      "basmati",
+      "چاول",
+      "rice"
+    ],
+    "unit": "kg",
+    "price_pkr": "320.00",
+    "bulk_min": "10",
+    "bulk_price_pkr": "300.00",
+    "stock": "45",
+    "name_ur": "سپر کرنل باسمتی چاول"
+  },
+  {
+    "sku": "RICE-02",
+    "name": "Sella Rice",
+    "aliases": [
+      "chawal",
+      "sella",
+      "سیلا",
+      "rice"
+    ],
+    "unit": "kg",
+    "price_pkr": "270.00",
+    "bulk_min": "10",
+    "bulk_price_pkr": "255.00",
+    "stock": "30",
+    "name_ur": "سیلا چاول"
+  },
+  {
+    "sku": "MILK-01",
+    "name": "Olper’s Milk (1L Pack)",
+    "aliases": [
+      "doodh",
+      "olpers",
+      "دودھ",
+      "milk"
+    ],
+    "unit": "pack",
+    "price_pkr": "290.00",
+    "bulk_min": "12",
+    "bulk_price_pkr": "280.00",
+    "stock": "0",
+    "name_ur": "اولپرز دودھ"
+  },
+  {
+    "sku": "MILK-02",
+    "name": "Tarang Tea Whitener (1L)",
+    "aliases": [
+      "doodh",
+      "tarang",
+      "ترنگ",
+      "milk"
+    ],
+    "unit": "pack",
+    "price_pkr": "270.00",
+    "bulk_min": "12",
+    "bulk_price_pkr": "260.00",
+    "stock": "24",
+    "name_ur": "ترنگ ٹی وائٹنر"
+  },
+  {
+    "sku": "EGG-01",
+    "name": "Farm Fresh Eggs",
+    "aliases": [
+      "anday",
+      "egg",
+      "eggs",
+      "انڈے"
+    ],
+    "unit": "dozen",
+    "price_pkr": "360.00",
+    "bulk_min": null,
+    "bulk_price_pkr": null,
+    "stock": "15",
+    "name_ur": "تازہ انڈے"
+  },
+  {
+    "sku": "SUG-01",
+    "name": "White Refined Sugar",
+    "aliases": [
+      "cheeni",
+      "sugar",
+      "چینی"
+    ],
+    "unit": "kg",
+    "price_pkr": "155.00",
+    "bulk_min": "25",
+    "bulk_price_pkr": "148.00",
+    "stock": "120",
+    "name_ur": "سفید چینی"
+  }
+]
