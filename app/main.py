@@ -20,12 +20,28 @@ app=FastAPI(title='Kiryana Copilot',description='Local hackathon shop operations
 app.mount('/static',StaticFiles(directory=S.ROOT/'static'),name='static')
 chat_lock=threading.Lock()
 
+def _basic_ok(header,password):
+    import base64
+    try:
+        scheme,_,blob=header.partition(' ')
+        if scheme.lower()!='basic':return False
+        _,_,given=base64.b64decode(blob).decode().partition(':')
+    except Exception:return False
+    return hmac.compare_digest(given.encode(),password.encode())
+
+@app.get('/healthz')
+def healthz():return {'ok':True}
+
 @app.middleware('http')
 async def local_only(request,call_next):
     host=request.headers.get('host','').split(':')[0]
     if request.url.path=='/webhooks/whatsapp':return await call_next(request)
     if host not in ['127.0.0.1','localhost','testserver']:
-        return JSONResponse({'detail':'This demo is local-only.'},status_code=403)
+        password=os.getenv('KIRYANA_ACCESS_PASSWORD','')
+        if os.getenv('KIRYANA_PUBLIC')!='1' or len(password)<8:
+            return JSONResponse({'detail':'This demo is local-only.'},status_code=403)
+        if request.url.path!='/healthz' and not _basic_ok(request.headers.get('authorization',''),password):
+            return Response('Login required',status_code=401,headers={'WWW-Authenticate':'Basic realm="Kiryana Copilot"'})
     origin=request.headers.get('origin')
     if request.method not in ['GET','HEAD'] and origin and urlparse(origin).netloc!=request.headers.get('host'):
         return JSONResponse({'detail':'Cross-origin write blocked.'},status_code=403)

@@ -1,0 +1,31 @@
+services:
+  - type: web
+    name: kiryana-copilot
+    runtime: docker
+    plan: starter
+    healthCheckPath: /healthz
+    disk:
+      name: kiryana-data
+      mountPath: /data
+      sizeGB: 1
+    envVars:
+      - key: KIRYANA_PUBLIC
+        value: "1"
+      - key: KIRYANA_ACCESS_PASSWORD
+        generateValue: true
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash
+      - key: WHATSAPP_TOKEN
+        sync: false
+      - key: WHATSAPP_PHONE_NUMBER_ID
+        sync: false
+      - key: WHATSAPP_API_VERSION
+        value: v21.0
+      - key: WHATSAPP_PDF_LANG
+        value: en
+      - key: WHATSAPP_APP_SECRET
+        sync: false
+      - key: WHATSAPP_VERIFY_TOKEN
+        sync: false

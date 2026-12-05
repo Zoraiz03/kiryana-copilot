@@ -20,5 +20,12 @@
         }
       ]
     }
+  },
+  {
+    "phone": "+923447325630",
+    "name": "Naima Imtiaz",
+    "type": "household",
+    "credit_limit_pkr": "5000.00",
+    "credit_balance_pkr": "0.00"
   }
 ]

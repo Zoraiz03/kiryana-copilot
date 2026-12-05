@@ -23,7 +23,7 @@ Open http://127.0.0.1:8000. On the original Mac, double-click `run.command` afte
 
 1. Create a Gemini API key at https://aistudio.google.com/apikey using a project eligible for the free tier.
 2. In **Setup & imports**, enter the key and model, save, then click **Test connection**.
-3. The default model is `gemini-2.5-flash`. Model availability and free-tier quotas vary; change it in Setup if your project needs a different supported model.
+3. The default model is `gemini-3.5-flash`. Model availability and free-tier quotas vary; change it in Setup if your project needs a different supported model.
 4. Upload an actual voice note or handwritten image to validate multimodal performance with your key before judging.
 
 The server stores credentials in an ignored local `.env` file with owner-only filesystem permissions. Environment variables `GEMINI_API_KEY` and `GEMINI_MODEL` override that file. Credentials are never returned in state, traces, or exports. Messages/media and relevant shop context are sent to Google when Gemini is enabled. Google free-tier data handling and quotas apply; see https://aistudio.google.com/docs/pricing.
@@ -128,3 +128,7 @@ git log -1 --format=%H
 ## Font license
 
 Noto Naskh Arabic is distributed under the SIL Open Font License. See `assets/OFL.txt`.
+
+## Public deployment (Render)
+
+The app refuses non-local hosts unless `KIRYANA_PUBLIC=1` and `KIRYANA_ACCESS_PASSWORD` (8+ characters) are set; it then requires that password via HTTP Basic auth (any username). `/healthz` and the Meta webhook `/webhooks/whatsapp` stay open (the webhook verifies Meta's signature). `render.yaml` defines a Docker web service with a 1 GB persistent disk at `/data` for the SQLite database. Set the secret variables (Gemini and WhatsApp keys) in the Render dashboard, then point the Meta webhook to `https://<your-service>.onrender.com/webhooks/whatsapp`.

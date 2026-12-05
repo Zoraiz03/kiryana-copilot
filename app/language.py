@@ -17,7 +17,7 @@ def settings():
                 k,v = line.split('=',1)
                 values[k.strip()] = v.strip().strip('"').strip("'")
     return {'key':os.getenv('GEMINI_API_KEY') or values.get('GEMINI_API_KEY',''),
-            'model':os.getenv('GEMINI_MODEL') or values.get('GEMINI_MODEL','gemini-2.5-flash')}
+            'model':os.getenv('GEMINI_MODEL') or values.get('GEMINI_MODEL','gemini-3.5-flash')}
 
 SCHEMA = {'type':'OBJECT','properties':{
     'transcript':{'type':'STRING'}, 'language':{'type':'STRING'},
