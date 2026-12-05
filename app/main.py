@@ -29,6 +29,15 @@ def _basic_ok(header,password):
     except Exception:return False
     return hmac.compare_digest(given.encode(),password.encode())
 
+ABOUT='''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kiryana Copilot</title>
+<style>body{font-family:system-ui,sans-serif;max-width:640px;margin:12vh auto;padding:0 20px;line-height:1.6;color:#1f2d27}h1{margin-bottom:0}</style></head><body>
+<h1>Kiryana Copilot</h1><p><em>Less back-and-forth. Better orders.</em></p>
+<p>Kiryana Copilot helps neighbourhood grocery shops in Pakistan take orders in English, Urdu or Roman Urdu, check stock and credit, and send customers a final grocery list PDF on WhatsApp.</p>
+<p>Food and grocery &middot; Pakistan</p></body></html>'''
+
+@app.get('/about')
+def about():return Response(ABOUT,media_type='text/html')
+
 @app.get('/healthz')
 def healthz():return {'ok':True}
 
@@ -40,7 +49,7 @@ async def local_only(request,call_next):
         password=os.getenv('KIRYANA_ACCESS_PASSWORD','')
         if os.getenv('KIRYANA_PUBLIC')!='1' or len(password)<8:
             return JSONResponse({'detail':'This demo is local-only.'},status_code=403)
-        if request.url.path!='/healthz' and not _basic_ok(request.headers.get('authorization',''),password):
+        if request.url.path not in ('/healthz','/about') and not _basic_ok(request.headers.get('authorization',''),password):
             return Response('Login required',status_code=401,headers={'WWW-Authenticate':'Basic realm="Kiryana Copilot"'})
     origin=request.headers.get('origin')
     if request.method not in ['GET','HEAD'] and origin and urlparse(origin).netloc!=request.headers.get('host'):

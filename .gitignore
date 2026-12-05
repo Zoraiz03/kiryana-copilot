@@ -8,3 +8,4 @@ __pycache__/
 runtime/
 tmp/
 .DS_Store
+vercel.env
