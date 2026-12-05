@@ -1,0 +1,19 @@
+{
+  "name": "Kiryana Copilot",
+  "image": "mcr.microsoft.com/devcontainers/python:3.12",
+  "postCreateCommand": "pip install -r requirements.txt",
+  "postAttachCommand": "nohup sh -c 'KIRYANA_PUBLIC=1 python -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers --forwarded-allow-ips=\"*\"' > /tmp/kiryana.log 2>&1 &",
+  "forwardPorts": [8000],
+  "portsAttributes": {
+    "8000": { "label": "Kiryana Copilot", "onAutoForward": "openBrowser" }
+  },
+  "secrets": {
+    "KIRYANA_ACCESS_PASSWORD": { "description": "Login password for the public demo URL (8+ characters)" },
+    "GEMINI_API_KEY": { "description": "Google Gemini API key" },
+    "GEMINI_MODEL": { "description": "e.g. gemini-3.5-flash" },
+    "WHATSAPP_TOKEN": { "description": "WhatsApp Cloud API token" },
+    "WHATSAPP_PHONE_NUMBER_ID": { "description": "WhatsApp phone number ID" },
+    "WHATSAPP_APP_SECRET": { "description": "Meta app secret" },
+    "WHATSAPP_VERIFY_TOKEN": { "description": "Webhook verify token" }
+  }
+}

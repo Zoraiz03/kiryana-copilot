@@ -132,3 +132,7 @@ Noto Naskh Arabic is distributed under the SIL Open Font License. See `assets/OF
 ## Public deployment (Render)
 
 The app refuses non-local hosts unless `KIRYANA_PUBLIC=1` and `KIRYANA_ACCESS_PASSWORD` (8+ characters) are set; it then requires that password via HTTP Basic auth (any username). `/healthz` and the Meta webhook `/webhooks/whatsapp` stay open (the webhook verifies Meta's signature). `render.yaml` defines a Docker web service with a 1 GB persistent disk at `/data` for the SQLite database. Set the secret variables (Gemini and WhatsApp keys) in the Render dashboard, then point the Meta webhook to `https://<your-service>.onrender.com/webhooks/whatsapp`.
+
+### GitHub Codespaces
+
+Add the secrets listed in `.devcontainer/devcontainer.json` (at minimum `KIRYANA_ACCESS_PASSWORD`) under GitHub → Settings → Codespaces → Secrets, scoped to this repo. Create a Codespace; the app starts on port 8000. In the **Ports** tab, right-click port 8000 → **Port Visibility → Public**, then open the forwarded URL and log in with the password (any username). The URL only works while the Codespace is running.
